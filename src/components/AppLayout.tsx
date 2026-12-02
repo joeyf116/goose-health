@@ -9,6 +9,7 @@ import {
   IconPaw,
   IconSparkles,
   IconId,
+  IconBowl,
 } from '@tabler/icons-react'
 import { NavLink as RouterLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
@@ -17,6 +18,7 @@ import { supabase } from '../lib/supabase'
 const links = [
   { to: '/', label: 'Overview', icon: IconHome },
   { to: '/documents', label: 'Documents', icon: IconFileText },
+  { to: '/care', label: 'Diet & meds', icon: IconBowl },
   { to: '/labs', label: 'Lab results', icon: IconFlask },
   { to: '/notes', label: 'Notes & journal', icon: IconNotebook },
   { to: '/research', label: 'AI research', icon: IconSparkles },

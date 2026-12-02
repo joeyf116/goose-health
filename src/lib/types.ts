@@ -110,3 +110,114 @@ export interface AiMessage {
   error: string | null
   created_at: string
 }
+
+export type CareCategory = 'feeding' | 'food_addition' | 'supplement' | 'medication' | 'preventive'
+export type CareTiming =
+  | 'am'
+  | 'afternoon'
+  | 'pm'
+  | 'am_pm'
+  | 'three_times'
+  | 'daily'
+  | 'as_needed'
+  | 'situational'
+  | 'interval'
+
+export const CARE_CATEGORY_LABELS: Record<CareCategory, string> = {
+  feeding: 'Feeding',
+  food_addition: 'Food add-in',
+  supplement: 'Supplement',
+  medication: 'Medication',
+  preventive: 'Preventive',
+}
+
+export const CARE_TIMING_LABELS: Record<CareTiming, string> = {
+  am: 'AM',
+  afternoon: 'Afternoon',
+  pm: 'PM',
+  am_pm: 'AM & PM',
+  three_times: '3× daily',
+  daily: 'Once daily',
+  as_needed: 'As needed',
+  situational: 'Situational',
+  interval: 'Every N days',
+}
+
+export interface CareItem {
+  id: string
+  category: CareCategory
+  name: string
+  amount: string | null
+  timing: CareTiming
+  interval_days: number | null
+  last_given: string | null
+  purpose: string | null
+  instructions: string | null
+  status: 'active' | 'paused' | 'stopped'
+  started_on: string | null
+  stopped_on: string | null
+  sort_order: number
+  updated_at: string
+}
+
+export interface CarePlan {
+  id: number
+  diet_notes: string | null
+  updated_at: string
+}
+
+export interface CareHistoryRow {
+  id: number
+  table_name: string
+  item_id: string
+  item_name: string | null
+  action: 'insert' | 'update' | 'delete'
+  old_data: Record<string, unknown> | null
+  new_data: Record<string, unknown> | null
+  changed_by_email: string | null
+  changed_at: string
+}
+
+export type Meal = 'am' | 'afternoon' | 'pm' | 'snack' | 'day'
+export type Intake = 'all' | 'most' | 'half' | 'little' | 'none'
+
+export const MEAL_LABELS: Record<Meal, string> = {
+  am: 'AM',
+  afternoon: 'Afternoon',
+  pm: 'PM',
+  snack: 'Snacks / treats',
+  day: 'Whole day',
+}
+
+export const INTAKE_LABELS: Record<Intake, string> = {
+  all: 'Ate it all',
+  most: 'Most',
+  half: 'About half',
+  little: 'A little',
+  none: "Didn't eat",
+}
+
+export const INTAKE_COLORS: Record<Intake, string> = {
+  all: 'teal',
+  most: 'lime',
+  half: 'yellow',
+  little: 'orange',
+  none: 'red',
+}
+
+export interface FeedingLog {
+  id: string
+  log_date: string
+  meal: Meal
+  intake: Intake | null
+  amount_eaten: string | null
+  substitution: string | null
+  notes: string | null
+  logged_by_email: string | null
+  updated_at: string
+}
+
+export interface FamilyMember {
+  email: string
+  display_name: string | null
+}

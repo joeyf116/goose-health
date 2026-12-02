@@ -29,8 +29,16 @@ export function HomePage() {
 
   if (loading && !data) return <Loader />
   const name = data?.profile?.name ?? 'Goose'
+  // Most recent result for each test (labs are sorted newest first), then keep the abnormal ones.
+  const latestByTest = new Map<string, LabResult>()
+  for (const l of data?.labs ?? []) {
+    const k = l.analyte.trim().toLowerCase()
+    if (!latestByTest.has(k)) latestByTest.set(k, l)
+  }
   const latestLabDate = data?.labs[0]?.collected_on
-  const flagged = (data?.labs ?? []).filter((l) => l.collected_on === latestLabDate && ['high', 'low'].includes(labFlag(l) ?? ''))
+  const flagged = [...latestByTest.values()]
+    .filter((l) => ['high', 'low'].includes(labFlag(l) ?? ''))
+    .sort((a, b) => b.collected_on.localeCompare(a.collected_on) || a.analyte.localeCompare(b.analyte))
 
   return (
     <Stack>
@@ -63,7 +71,7 @@ export function HomePage() {
             <Group justify="space-between" mb="sm">
               <Group gap="xs">
                 <IconFlask size={18} />
-                <Text fw={600}>Latest labs {latestLabDate && `· ${fmtDate(latestLabDate)}`}</Text>
+                <Text fw={600}>Out-of-range labs (latest result per test)</Text>
               </Group>
               <Anchor component={Link} to="/labs" size="sm">
                 All labs
@@ -74,12 +82,17 @@ export function HomePage() {
                 No lab results yet.
               </Text>
             ) : flagged.length === 0 ? (
-              <Text size="sm">Everything on the latest panel is within the reference range.</Text>
+              <Text size="sm">The latest result for every test is within its reference range.</Text>
             ) : (
               <Stack gap={6}>
                 {flagged.map((l) => (
-                  <Group key={l.id} justify="space-between">
-                    <Text size="sm">{l.analyte}</Text>
+                  <Group key={l.id} justify="space-between" wrap="nowrap">
+                    <div>
+                      <Text size="sm">{l.analyte}</Text>
+                      <Text size="xs" c="dimmed">
+                        {fmtDate(l.collected_on)} · range {l.ref_low ?? ''}–{l.ref_high ?? ''}
+                      </Text>
+                    </div>
                     <Group gap={6}>
                       <Text size="sm">
                         {l.value} {l.unit}

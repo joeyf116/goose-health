@@ -7,6 +7,9 @@ import { supabase } from '../lib/supabase'
 import type { PetProfile } from '../lib/types'
 import { unwrap, useAsync } from '../lib/useAsync'
 
+// Stored in kg in the database; shown and entered in pounds.
+const KG_TO_LB = 2.20462
+
 export function ProfilePage() {
   const { data, loading, error, reload } = useAsync(async () =>
     unwrap(await supabase.from('pet_profile').select('*').limit(1).maybeSingle()) as PetProfile | null,
@@ -78,10 +81,11 @@ export function ProfilePage() {
             </Grid.Col>
             <Grid.Col span={{ base: 12, sm: 4 }}>
               <NumberInput
-                label="Weight (kg)"
-                decimalScale={2}
-                value={form.weight_kg ?? ''}
-                onChange={(v) => setForm((f) => ({ ...f, weight_kg: v === '' ? null : Number(v) }))}
+                label="Weight (lbs)"
+                decimalScale={1}
+                min={0}
+                value={form.weight_kg != null ? Math.round(form.weight_kg * KG_TO_LB * 10) / 10 : ''}
+                onChange={(v) => setForm((f) => ({ ...f, weight_kg: v === '' ? null : Number(v) / KG_TO_LB }))}
               />
             </Grid.Col>
           </Grid>

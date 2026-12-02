@@ -25,6 +25,7 @@ const SYSTEM_PROMPT = `You are a veterinary research assistant helping a family 
 
 How to work:
 - Ground every interpretation in Goose's actual data. Quote the values, dates and reference ranges you are using, and note trends across dates.
+- The CURRENT care plan section is the source of truth for his diet, medications and doses; older notes or documents may describe a previous plan. Use the feeding log to judge appetite and intake trends, and consider drug interactions and side effects of his current meds.
 - Use canine reference ranges and the lab's own ranges when given. Say when a value is mildly vs. markedly abnormal.
 - Research the published veterinary literature with web search and web fetch: peer-reviewed journals (JVIM, JAVMA, JSAP, Vet Clin North Am, Vet Comp Oncol), specialty consensus statements (ACVIM, IRIS, WSAVA, AAHA), veterinary school resources and the Merck Veterinary Manual. Prefer these over blogs and forums.
 - Cite sources inline and say how strong the evidence is (consensus guideline, prospective study, retrospective case series, expert opinion).
@@ -165,14 +166,64 @@ async function buildContext(
       ['birth_date', 'Birth date'],
       ['weight_kg', 'Weight (kg)'],
       ['conditions', 'Conditions / diagnoses'],
-      ['medications', 'Medications & supplements'],
-      ['diet', 'Diet'],
+      ['medications', 'Medication history & notes (the CURRENT list is in the care plan below)'],
+      ['diet', 'Diet history & notes (the CURRENT diet is in the care plan below)'],
       ['allergies', 'Allergies'],
       ['summary', 'History & summary'],
     ] as const) {
-      if (profile[key]) lines.push(`- ${label}: ${profile[key]}`)
+      if (key === 'weight_kg' && profile.weight_kg) {
+        lines.push(`- Weight: ${(Number(profile.weight_kg) * 2.20462).toFixed(1)} lb (${Number(profile.weight_kg).toFixed(1)} kg)`)
+      } else if (profile[key]) lines.push(`- ${label}: ${profile[key]}`)
     }
     lines.push(`- Today: ${new Date().toISOString().slice(0, 10)}`)
+  }
+
+  // Current diet & medications: the family keeps this up to date, so it overrides
+  // anything older in the profile, notes or documents.
+  const [{ data: care }, { data: carePlan }, { data: careHistory }, { data: feeding }] = await Promise.all([
+    supabase.from('care_items').select('*').order('sort_order'),
+    supabase.from('care_plan').select('diet_notes, updated_at').maybeSingle(),
+    supabase
+      .from('care_history')
+      .select('item_name, action, old_data, new_data, changed_at')
+      .gte('changed_at', new Date(Date.now() - 90 * 864e5).toISOString())
+      .order('changed_at', { ascending: false })
+      .limit(40),
+    supabase
+      .from('feeding_logs')
+      .select('log_date, meal, intake, amount_eaten, substitution, notes')
+      .gte('log_date', new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10))
+      .order('log_date', { ascending: false }),
+  ])
+  if (care?.length || carePlan?.diet_notes) {
+    lines.push('\n## CURRENT care plan: diet & medications (source of truth, overrides older records)')
+    const fmt = (c: Record<string, unknown>) =>
+      `- [${c.category}] ${c.name}${c.amount ? `: ${c.amount}` : ''} | when: ${c.timing}${c.interval_days ? ` every ${c.interval_days} days, last given ${c.last_given ?? '?'}` : ''}${c.purpose ? ` | for: ${c.purpose}` : ''}${c.instructions ? ` | ${c.instructions}` : ''}${c.started_on ? ` | started ${c.started_on}` : ''}${c.status === 'paused' ? ' | PAUSED' : ''}`
+    for (const c of (care ?? []).filter((c) => c.status !== 'stopped')) lines.push(fmt(c))
+    if (carePlan?.diet_notes) lines.push(`Feeding notes: ${carePlan.diet_notes}`)
+    const stopped = (care ?? []).filter((c) => c.status === 'stopped')
+    if (stopped.length) {
+      lines.push('Stopped:')
+      for (const c of stopped) lines.push(`${fmt(c)} | stopped ${c.stopped_on ?? '?'}`)
+    }
+  }
+  if (careHistory?.length) {
+    lines.push('\n## Recent changes to the care plan (newest first, last 90 days)')
+    for (const h of careHistory) {
+      const o = (h.old_data ?? {}) as Record<string, unknown>
+      const n = (h.new_data ?? {}) as Record<string, unknown>
+      const diffs = ['amount', 'timing', 'status', 'instructions', 'diet_notes', 'interval_days', 'last_given']
+        .filter((k) => h.action === 'update' && JSON.stringify(o[k] ?? null) !== JSON.stringify(n[k] ?? null))
+        .map((k) => `${k}: ${o[k] ?? '—'} -> ${n[k] ?? '—'}`)
+      lines.push(`- ${String(h.changed_at).slice(0, 10)} ${h.action} ${h.item_name ?? ''}${diffs.length ? ` (${diffs.join('; ')})` : ''}`)
+    }
+  }
+  if (feeding?.length) {
+    lines.push('\n## Feeding log, last 45 days (newest first)')
+    lines.push('date | meal | intake (all/most/half/little/none) | amount | substitution | notes')
+    for (const f of feeding) {
+      lines.push([f.log_date, f.meal, f.intake ?? '', f.amount_eaten ?? '', f.substitution ?? '', f.notes ?? ''].join(' | '))
+    }
   }
 
   if (includeLabs) {

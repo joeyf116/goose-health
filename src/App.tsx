@@ -6,6 +6,7 @@ import { LoginPage } from './auth/LoginPage'
 import { AppLayout } from './components/AppLayout'
 import { SetupNeeded } from './components/SetupNeeded'
 import { isConfigured } from './lib/supabase'
+const DietMedsPage = lazy(() => import('./pages/DietMedsPage').then((m) => ({ default: m.DietMedsPage })))
 const DocumentsPage = lazy(() => import('./pages/DocumentsPage').then((m) => ({ default: m.DocumentsPage })))
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })))
 const LabsPage = lazy(() => import('./pages/LabsPage').then((m) => ({ default: m.LabsPage })))
@@ -36,6 +37,7 @@ function Gate() {
           <Route index element={<HomePage />} />
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="labs" element={<LabsPage />} />
+          <Route path="care" element={<DietMedsPage />} />
           <Route path="notes" element={<NotesPage />} />
           <Route path="research" element={<ResearchPage />} />
           <Route path="profile" element={<ProfilePage />} />

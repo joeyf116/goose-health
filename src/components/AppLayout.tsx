@@ -1,10 +1,12 @@
-import { AppShell, Burger, Group, NavLink, ScrollArea, Text, Button, ActionIcon, Tooltip } from '@mantine/core'
+import { AppShell, Burger, Group, NavLink, ScrollArea, Text, Button, ActionIcon, Menu } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import {
   IconFlask,
   IconFileText,
   IconHome,
   IconLogout,
+  IconKey,
+  IconUserCircle,
   IconNotebook,
   IconPaw,
   IconSparkles,
@@ -15,6 +17,7 @@ import {
 import { NavLink as RouterLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
+import { ChangePasswordModal } from './ChangePasswordModal'
 
 const links = [
   { to: '/', label: 'Overview', icon: IconHome },
@@ -29,6 +32,7 @@ const links = [
 
 export function AppLayout() {
   const [opened, { toggle, close }] = useDisclosure()
+  const [pwOpened, { open: openPw, close: closePw }] = useDisclosure()
   const { session } = useAuth()
   const { pathname } = useLocation()
 
@@ -49,11 +53,22 @@ export function AppLayout() {
             <Text size="sm" c="dimmed" visibleFrom="sm">
               {session?.user.email}
             </Text>
-            <Tooltip label="Sign out">
-              <ActionIcon variant="subtle" color="gray" onClick={() => supabase.auth.signOut()} aria-label="Sign out">
-                <IconLogout size={18} />
-              </ActionIcon>
-            </Tooltip>
+            <Menu position="bottom-end" withinPortal>
+              <Menu.Target>
+                <ActionIcon variant="subtle" color="gray" size="lg" aria-label="Account">
+                  <IconUserCircle size={22} />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Label>{session?.user.email}</Menu.Label>
+                <Menu.Item leftSection={<IconKey size={14} />} onClick={openPw}>
+                  Set family password
+                </Menu.Item>
+                <Menu.Item leftSection={<IconLogout size={14} />} onClick={() => supabase.auth.signOut()}>
+                  Sign out
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
           </Group>
         </Group>
       </AppShell.Header>
@@ -85,6 +100,7 @@ export function AppLayout() {
           </Button>
         </AppShell.Section>
       </AppShell.Navbar>
+      <ChangePasswordModal opened={pwOpened} onClose={closePw} />
       <AppShell.Main bg="var(--mantine-color-gray-0)">
         <Outlet />
       </AppShell.Main>

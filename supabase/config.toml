@@ -1,0 +1,4 @@
+# Minimal config for `supabase functions deploy`.
+[functions.research]
+# The function checks the user's session and family membership itself.
+verify_jwt = false

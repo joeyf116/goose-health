@@ -1,0 +1,89 @@
+import { AppShell, Burger, Group, NavLink, ScrollArea, Text, Button, ActionIcon, Tooltip } from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
+import {
+  IconFlask,
+  IconFileText,
+  IconHome,
+  IconLogout,
+  IconNotebook,
+  IconPaw,
+  IconSparkles,
+  IconId,
+} from '@tabler/icons-react'
+import { NavLink as RouterLink, Outlet, useLocation } from 'react-router-dom'
+import { useAuth } from '../auth/AuthProvider'
+import { supabase } from '../lib/supabase'
+
+const links = [
+  { to: '/', label: 'Overview', icon: IconHome },
+  { to: '/documents', label: 'Documents', icon: IconFileText },
+  { to: '/labs', label: 'Lab results', icon: IconFlask },
+  { to: '/notes', label: 'Notes & journal', icon: IconNotebook },
+  { to: '/research', label: 'AI research', icon: IconSparkles },
+  { to: '/profile', label: "Goose's profile", icon: IconId },
+]
+
+export function AppLayout() {
+  const [opened, { toggle, close }] = useDisclosure()
+  const { session } = useAuth()
+  const { pathname } = useLocation()
+
+  return (
+    <AppShell
+      header={{ height: 56 }}
+      navbar={{ width: 240, breakpoint: 'sm', collapsed: { mobile: !opened } }}
+      padding="md"
+    >
+      <AppShell.Header>
+        <Group h="100%" px="md" justify="space-between">
+          <Group gap="xs">
+            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Menu" />
+            <IconPaw color="var(--mantine-color-teal-7)" />
+            <Text fw={700}>Goose Health</Text>
+          </Group>
+          <Group gap="xs">
+            <Text size="sm" c="dimmed" visibleFrom="sm">
+              {session?.user.email}
+            </Text>
+            <Tooltip label="Sign out">
+              <ActionIcon variant="subtle" color="gray" onClick={() => supabase.auth.signOut()} aria-label="Sign out">
+                <IconLogout size={18} />
+              </ActionIcon>
+            </Tooltip>
+          </Group>
+        </Group>
+      </AppShell.Header>
+      <AppShell.Navbar p="xs">
+        <AppShell.Section grow component={ScrollArea}>
+          {links.map((l) => (
+            <NavLink
+              key={l.to}
+              component={RouterLink}
+              to={l.to}
+              label={l.label}
+              leftSection={<l.icon size={18} />}
+              active={l.to === '/' ? pathname === '/' : pathname.startsWith(l.to)}
+              onClick={close}
+              style={{ borderRadius: 8 }}
+            />
+          ))}
+        </AppShell.Section>
+        <AppShell.Section>
+          <Button
+            hiddenFrom="sm"
+            variant="subtle"
+            color="gray"
+            fullWidth
+            leftSection={<IconLogout size={16} />}
+            onClick={() => supabase.auth.signOut()}
+          >
+            Sign out
+          </Button>
+        </AppShell.Section>
+      </AppShell.Navbar>
+      <AppShell.Main bg="var(--mantine-color-gray-0)">
+        <Outlet />
+      </AppShell.Main>
+    </AppShell>
+  )
+}

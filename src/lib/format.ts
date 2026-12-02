@@ -21,3 +21,15 @@ export function labFlag(l: Pick<LabResult, 'value' | 'ref_low' | 'ref_high'>): L
 }
 
 export const today = () => dayjs().format('YYYY-MM-DD')
+
+export const KG_TO_LB = 2.20462
+
+export const weightText = (kg: number | string | null | undefined) =>
+  kg == null || kg === '' ? null : `${(Number(kg) * KG_TO_LB).toFixed(1)} lb`
+
+export function ageText(birth: string | null | undefined) {
+  if (!birth) return null
+  const years = dayjs().diff(dayjs(birth), 'year')
+  const months = dayjs().diff(dayjs(birth).add(years, 'year'), 'month')
+  return months ? `${years} yr ${months} mo` : `${years} yr`
+}

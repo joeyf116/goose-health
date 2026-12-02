@@ -88,9 +88,9 @@ export function DietMedsPage() {
         description="The current plan you both follow. Every change is recorded with who made it and when."
       />
       <Tabs value={tab} onChange={(v) => setParams(v === 'plan' ? {} : { tab: v ?? 'plan' }, { replace: true })}>
-        <Tabs.List mb="md">
+        <Tabs.List mb="md" grow>
           <Tabs.Tab value="plan" leftSection={<IconPill size={16} />}>
-            Current plan
+            Plan
           </Tabs.Tab>
           <Tabs.Tab value="log" leftSection={<IconCalendar size={16} />}>
             Feeding log

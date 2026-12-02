@@ -1,10 +1,10 @@
 import { Badge, Button, Card, Grid, Group, Loader, SimpleGrid, Stack, Text, Title, Anchor } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { IconFlask, IconNotebook, IconSparkles, IconUpload } from '@tabler/icons-react'
+import { IconFlask, IconNotebook, IconSparkles, IconStethoscope, IconUpload } from '@tabler/icons-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { UploadModal } from '../components/UploadModal'
 import { openDocument } from '../lib/documents'
-import { fmtDate, labFlag } from '../lib/format'
+import { ageText, fmtDate, labFlag, weightText } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { CATEGORY_COLORS, CATEGORY_LABELS, type DocumentRow, type LabResult, type Note, type PetProfile } from '../lib/types'
 import { unwrap, useAsync } from '../lib/useAsync'
@@ -47,21 +47,34 @@ export function HomePage() {
           <div>
             <Title order={2}>{name}</Title>
             <Text c="dimmed" size="sm">
-              {[data?.profile?.breed, data?.profile?.conditions].filter(Boolean).join(' · ') || (
-                <Anchor component={Link} to="/profile" size="sm">
-                  Add his breed, diagnoses and medications so the AI has context
-                </Anchor>
-              )}
+              {[ageText(data?.profile?.birth_date), weightText(data?.profile?.weight_kg)].filter(Boolean).join(' · ')}
             </Text>
+            {data?.profile?.breed ? (
+              <Text c="dimmed" size="sm" lineClamp={1}>
+                {data.profile.breed}
+              </Text>
+            ) : (
+              <Anchor component={Link} to="/profile" size="sm">
+                Add his breed, diagnoses and medications so the AI has context
+              </Anchor>
+            )}
           </div>
-          <Group>
+          <SimpleGrid cols={2} spacing="xs" style={{ flex: '1 1 280px', maxWidth: 420 }}>
+            <Button
+              style={{ gridColumn: 'span 2' }}
+              variant="light"
+              leftSection={<IconStethoscope size={16} />}
+              onClick={() => navigate('/summary')}
+            >
+              Vet visit summary
+            </Button>
             <Button variant="default" leftSection={<IconUpload size={16} />} onClick={open}>
               Upload
             </Button>
             <Button leftSection={<IconSparkles size={16} />} onClick={() => navigate('/research')}>
               Ask AI
             </Button>
-          </Group>
+          </SimpleGrid>
         </Group>
       </Card>
 
@@ -71,7 +84,7 @@ export function HomePage() {
             <Group justify="space-between" mb="sm">
               <Group gap="xs">
                 <IconFlask size={18} />
-                <Text fw={600}>Out-of-range labs (latest result per test)</Text>
+                <Text fw={600}>Out-of-range labs</Text>
               </Group>
               <Anchor component={Link} to="/labs" size="sm">
                 All labs

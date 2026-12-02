@@ -13,6 +13,7 @@ import {
   NavLink,
   Paper,
   ScrollArea,
+  Select,
   Stack,
   Text,
   Textarea,
@@ -152,7 +153,23 @@ export function ResearchPage() {
         description="Ask questions about Goose. Claude reads his profile, labs, notes and any documents you attach, and searches published veterinary research."
       />
       <Grid>
-        <Grid.Col span={{ base: 12, md: 3 }}>
+        <Grid.Col span={12} hiddenFrom="md">
+          <Group gap="xs" wrap="nowrap">
+            <Select
+              style={{ flex: 1 }}
+              placeholder="Past conversations"
+              data={(threads.data ?? []).map((t) => ({ value: t.id, label: t.title }))}
+              value={threadId}
+              onChange={(v) => selectThread(v)}
+              clearable
+              searchable
+            />
+            <ActionIcon size="lg" variant="light" aria-label="New conversation" onClick={() => selectThread(null)}>
+              <IconPlus size={18} />
+            </ActionIcon>
+          </Group>
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, md: 3 }} visibleFrom="md">
           <Card withBorder radius="md" p="xs">
             <Button fullWidth variant="light" leftSection={<IconPlus size={16} />} mb="xs" onClick={() => selectThread(null)}>
               New conversation
@@ -287,7 +304,7 @@ export function ResearchPage() {
                   onChange={setDocIds}
                   maxValues={20}
                 />
-                <Group justify="space-between">
+                <Group justify="space-between" gap="sm">
                   <Group gap="md">
                     <Checkbox label="Include lab results" checked={includeLabs} onChange={(e) => setIncludeLabs(e.currentTarget.checked)} />
                     <Checkbox label="Include notes" checked={includeNotes} onChange={(e) => setIncludeNotes(e.currentTarget.checked)} />

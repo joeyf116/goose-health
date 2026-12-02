@@ -76,12 +76,12 @@ export function FeedingCalendar({ planByMeal }: { planByMeal: Partial<Record<Mea
   return (
     <Stack>
       <Card withBorder radius="md">
-        <Group justify="space-between" mb="sm">
-          <Group gap="xs">
+        <Group justify="space-between" mb="sm" wrap="nowrap">
+          <Group gap={4} wrap="nowrap">
             <ActionIcon variant="default" onClick={() => setMonth((m) => m.subtract(1, 'month'))} aria-label="Previous month">
               <IconChevronLeft size={16} />
             </ActionIcon>
-            <Title order={4} w={150} ta="center">
+            <Title order={4} w={140} ta="center" style={{ whiteSpace: 'nowrap' }}>
               {month.format('MMMM YYYY')}
             </Title>
             <ActionIcon variant="default" onClick={() => setMonth((m) => m.add(1, 'month'))} aria-label="Next month">
@@ -89,7 +89,7 @@ export function FeedingCalendar({ planByMeal }: { planByMeal: Partial<Record<Mea
             </ActionIcon>
             {loading && <Loader size="xs" />}
           </Group>
-          <Button size="xs" onClick={() => setDay(dayjs().startOf('day'))}>
+          <Button size="xs" style={{ flexShrink: 0 }} onClick={() => setDay(dayjs().startOf('day'))}>
             Log today
           </Button>
         </Group>
@@ -113,7 +113,7 @@ export function FeedingCalendar({ planByMeal }: { planByMeal: Partial<Record<Mea
                 style={{
                   border: `1px solid ${isToday ? 'var(--mantine-color-teal-5)' : 'var(--mantine-color-gray-3)'}`,
                   borderRadius: 8,
-                  minHeight: 64,
+                  minHeight: 56,
                   padding: 4,
                   opacity: future ? 0.4 : 1,
                   background: 'white',
@@ -122,14 +122,14 @@ export function FeedingCalendar({ planByMeal }: { planByMeal: Partial<Record<Mea
                 <Text size="xs" fw={isToday ? 700 : 400}>
                   {d.date()}
                 </Text>
-                <Group gap={3} mt={4}>
+                <Group gap={2} mt={4} wrap="nowrap">
                   {(['am', 'afternoon', 'pm'] as Meal[]).map((m) => {
                     const l = dayLogs.find((x) => x.meal === m)
                     return (
                       <Tooltip key={m} label={`${MEAL_LABELS[m]}: ${l?.intake ? INTAKE_LABELS[l.intake] : 'not logged'}`}>
                         <Box
-                          w={10}
-                          h={10}
+                          w={8}
+                          h={8}
                           style={{
                             borderRadius: 10,
                             background: l?.intake
@@ -142,7 +142,7 @@ export function FeedingCalendar({ planByMeal }: { planByMeal: Partial<Record<Mea
                   })}
                   {dayLogs.some((l) => l.substitution) && (
                     <Tooltip label="Food substituted">
-                      <IconReplace size={12} color="var(--mantine-color-violet-6)" />
+                      <IconReplace size={10} color="var(--mantine-color-violet-6)" />
                     </Tooltip>
                   )}
                 </Group>

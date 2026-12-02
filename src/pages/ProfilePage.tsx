@@ -2,13 +2,10 @@ import { Alert, Button, Card, Grid, Group, Loader, NumberInput, Stack, Text, Tex
 import { notifications } from '@mantine/notifications'
 import { useEffect, useState } from 'react'
 import { PageHeader } from '../components/PageHeader'
-import { fmtDate } from '../lib/format'
+import { fmtDate, KG_TO_LB } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import type { PetProfile } from '../lib/types'
 import { unwrap, useAsync } from '../lib/useAsync'
-
-// Stored in kg in the database; shown and entered in pounds.
-const KG_TO_LB = 2.20462
 
 export function ProfilePage() {
   const { data, loading, error, reload } = useAsync(async () =>

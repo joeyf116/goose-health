@@ -1,0 +1,32 @@
+/* iPhone: keep inputs at 16px so Safari doesn't zoom in on focus. */
+@media (max-width: 48em) {
+  input,
+  textarea,
+  select,
+  .mantine-Input-input {
+    font-size: 16px !important;
+  }
+}
+
+/* Respect the notch / home indicator when saved to the home screen. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Vet summary prints cleanly. */
+@media print {
+  .no-print,
+  .mantine-AppShell-header,
+  .mantine-AppShell-navbar {
+    display: none !important;
+  }
+  .mantine-AppShell-main {
+    padding: 0 !important;
+    background: white !important;
+  }
+  .print-avoid-break {
+    break-inside: avoid;
+  }
+}

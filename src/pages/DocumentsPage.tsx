@@ -69,6 +69,31 @@ export function DocumentsPage() {
     })
   }
 
+  const menu = (d: DocumentRow) => (
+                      <Menu position="bottom-end" withinPortal>
+                        <Menu.Target>
+                          <ActionIcon variant="subtle" color="gray" aria-label="Actions">
+                            <IconDots size={16} />
+                          </ActionIcon>
+                        </Menu.Target>
+                        <Menu.Dropdown>
+                          <Menu.Item leftSection={<IconExternalLink size={14} />} onClick={() => openDocument(d)}>
+                            Open
+                          </Menu.Item>
+                          <Menu.Item
+                            leftSection={<IconSparkles size={14} />}
+                            onClick={() => navigate(`/research?doc=${d.id}`)}
+                          >
+                            Ask AI about this
+                          </Menu.Item>
+                          <Menu.Divider />
+                          <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={() => confirmDelete(d)}>
+                            Delete
+                          </Menu.Item>
+                        </Menu.Dropdown>
+                      </Menu>
+  )
+
   return (
     <>
       <PageHeader
@@ -113,7 +138,40 @@ export function DocumentsPage() {
             {data?.length ? 'No documents match.' : 'No documents yet. Upload Goose’s first records to get started.'}
           </Text>
         ) : (
-          <Table.ScrollContainer minWidth={640}>
+          <>
+          <Stack gap={0} hiddenFrom="sm">
+            {rows.map((d) => (
+              <Group
+                key={d.id}
+                wrap="nowrap"
+                align="flex-start"
+                px="sm"
+                py="sm"
+                style={{ borderTop: '1px solid var(--mantine-color-gray-2)' }}
+              >
+                <div style={{ flex: 1, minWidth: 0 }} onClick={() => openDocument(d)}>
+                  <Text fw={600} c="teal.8">
+                    {d.title}
+                  </Text>
+                  <Group gap={6} mt={2}>
+                    <Badge size="sm" variant="light" color={CATEGORY_COLORS[d.category as DocumentCategory]}>
+                      {CATEGORY_LABELS[d.category as DocumentCategory]}
+                    </Badge>
+                    <Text size="sm" c="dimmed">
+                      {fmtDate(d.document_date)}
+                    </Text>
+                  </Group>
+                  {d.notes && (
+                    <Text size="sm" c="dimmed" lineClamp={3} mt={4}>
+                      {d.notes}
+                    </Text>
+                  )}
+                </div>
+                {menu(d)}
+              </Group>
+            ))}
+          </Stack>
+          <Table.ScrollContainer minWidth={640} visibleFrom="sm">
             <Table highlightOnHover verticalSpacing="sm">
               <Table.Thead>
                 <Table.Tr>
@@ -157,34 +215,14 @@ export function DocumentsPage() {
                       </Text>
                     </Table.Td>
                     <Table.Td>
-                      <Menu position="bottom-end" withinPortal>
-                        <Menu.Target>
-                          <ActionIcon variant="subtle" color="gray" aria-label="Actions">
-                            <IconDots size={16} />
-                          </ActionIcon>
-                        </Menu.Target>
-                        <Menu.Dropdown>
-                          <Menu.Item leftSection={<IconExternalLink size={14} />} onClick={() => openDocument(d)}>
-                            Open
-                          </Menu.Item>
-                          <Menu.Item
-                            leftSection={<IconSparkles size={14} />}
-                            onClick={() => navigate(`/research?doc=${d.id}`)}
-                          >
-                            Ask AI about this
-                          </Menu.Item>
-                          <Menu.Divider />
-                          <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={() => confirmDelete(d)}>
-                            Delete
-                          </Menu.Item>
-                        </Menu.Dropdown>
-                      </Menu>
+                      {menu(d)}
                     </Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>
             </Table>
           </Table.ScrollContainer>
+          </>
         )}
       </Card>
       <UploadModal opened={opened} onClose={close} onUploaded={reload} />

@@ -44,6 +44,7 @@ begin
   return new;
 end;
 $$;
+revoke all on function public.enforce_family_signup() from public, anon, authenticated;
 create trigger enforce_family_signup
   before insert on auth.users
   for each row execute function public.enforce_family_signup();

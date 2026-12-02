@@ -6,7 +6,7 @@ import type { CareItem, FeedingLog, Intake, Meal } from './types'
 import { unwrap } from './useAsync'
 
 /** The meals with a slot in the daily plan, in order. */
-export const MAIN_MEALS = ['am', 'afternoon', 'pm'] as const satisfies readonly Meal[]
+export const MAIN_MEALS = ['am', 'afternoon', 'pm', 'late'] as const satisfies readonly Meal[]
 /** Everything the day editor shows. */
 export const DAY_MEALS: Meal[] = [...MAIN_MEALS, 'snack']
 
@@ -15,9 +15,11 @@ export const emptyDraft = (): Draft => ({ intake: null, amount_eaten: '', substi
 
 /** The meal most likely being logged at a given hour (local time). */
 export function mealForHour(hour: number): (typeof MAIN_MEALS)[number] {
+  if (hour < 4) return 'late' // still last night's late feeding
   if (hour < 11) return 'am'
   if (hour < 16) return 'afternoon'
-  return 'pm'
+  if (hour < 20) return 'pm'
+  return 'late'
 }
 
 /** Plan text for each meal, from the active feeding items on the care plan. */

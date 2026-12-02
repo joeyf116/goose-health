@@ -146,7 +146,7 @@ export function FeedingCalendar({ planByMeal }: { planByMeal: Partial<Record<Mea
             </Group>
           ))}
           <Text size="xs" c="dimmed">
-            Dots: AM · Afternoon · PM
+            Dots: morning · afternoon · dinner · late night
           </Text>
         </Group>
       </Card>

@@ -8,18 +8,11 @@ import { friendlyError } from '../lib/errors'
 import { fetchFeedingLogs, MAIN_MEALS, mealForHour, planByMeal, setMealIntake } from '../lib/feeding'
 import { loadFamily, personName } from '../lib/people'
 import { supabase } from '../lib/supabase'
-import { INTAKE_COLORS, INTAKE_LABELS, type CareItem, type FamilyMember, type FeedingLog, type Intake, type Meal } from '../lib/types'
+import { INTAKE_COLORS, INTAKE_LABELS, MEAL_LABELS, type CareItem, type FamilyMember, type FeedingLog, type Intake, type Meal } from '../lib/types'
 import { unwrap, useAsync } from '../lib/useAsync'
 import { DayLogModal } from './FeedingCalendar'
 import { LoadError } from './LoadError'
 
-const QUICK_LABELS: Record<Meal, string> = {
-  am: 'Morning',
-  afternoon: 'Afternoon',
-  pm: 'Dinner',
-  snack: 'Snacks',
-  day: 'Whole day',
-}
 
 /** One-tap feeding log for today (or yesterday), for the Overview page. */
 export function QuickFeedingLog() {
@@ -101,7 +94,7 @@ export function QuickFeedingLog() {
               <div key={m}>
                 <Group gap={6} mb={4} wrap="nowrap">
                   <Text fw={600} size="sm">
-                    {QUICK_LABELS[m]}
+                    {MEAL_LABELS[m]}
                   </Text>
                   {suggested === m && !l?.intake && (
                     <Badge size="xs" variant="light">

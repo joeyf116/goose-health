@@ -4,12 +4,15 @@ import type { FeedingLog } from '../types'
 
 describe('mealForHour', () => {
   it('picks morning, afternoon or dinner from the clock', () => {
+    expect(mealForHour(2)).toBe('late')
     expect(mealForHour(6)).toBe('am')
     expect(mealForHour(10)).toBe('am')
     expect(mealForHour(11)).toBe('afternoon')
     expect(mealForHour(15)).toBe('afternoon')
     expect(mealForHour(16)).toBe('pm')
-    expect(mealForHour(23)).toBe('pm')
+    expect(mealForHour(19)).toBe('pm')
+    expect(mealForHour(20)).toBe('late')
+    expect(mealForHour(23)).toBe('late')
   })
 })
 

@@ -1,7 +1,7 @@
 import dayjs from 'dayjs'
 import type { CareItem, CareTiming } from './types'
 
-export type Slot = 'am' | 'afternoon' | 'pm' | 'as_needed'
+export type Slot = 'am' | 'afternoon' | 'pm' | 'late' | 'as_needed'
 
 /** Which slots of the day an item shows up in on the daily schedule. */
 export function slotsFor(timing: CareTiming): Slot[] {
@@ -12,6 +12,8 @@ export function slotsFor(timing: CareTiming): Slot[] {
       return ['afternoon']
     case 'pm':
       return ['pm']
+    case 'late':
+      return ['late']
     case 'am_pm':
       return ['am', 'pm']
     case 'three_times':

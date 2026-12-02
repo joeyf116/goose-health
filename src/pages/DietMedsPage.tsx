@@ -53,7 +53,13 @@ import {
 } from '../lib/types'
 import { unwrap, useAsync } from '../lib/useAsync'
 
-const SLOT_LABELS: Record<Slot, string> = { am: 'Morning', afternoon: 'Afternoon', pm: 'Evening', as_needed: 'As needed' }
+const SLOT_LABELS: Record<Slot, string> = {
+  am: 'Morning',
+  afternoon: 'Afternoon',
+  pm: 'Dinner',
+  late: 'Late night',
+  as_needed: 'As needed',
+}
 
 export function DietMedsPage() {
   const [params, setParams] = useSearchParams()
@@ -121,7 +127,7 @@ function PlanView({ items, plan, reload }: { items: CareItem[]; plan: CarePlan |
   const preventives = active.filter((i) => i.category === 'preventive')
 
   const schedule = useMemo(() => {
-    const s: Record<Slot, CareItem[]> = { am: [], afternoon: [], pm: [], as_needed: [] }
+    const s: Record<Slot, CareItem[]> = { am: [], afternoon: [], pm: [], late: [], as_needed: [] }
     for (const i of active.filter((x) => x.status === 'active')) for (const slot of slotsFor(i.timing)) s[slot].push(i)
     return s
   }, [active])

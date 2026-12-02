@@ -116,6 +116,7 @@ export type CareTiming =
   | 'am'
   | 'afternoon'
   | 'pm'
+  | 'late'
   | 'am_pm'
   | 'three_times'
   | 'daily'
@@ -132,9 +133,10 @@ export const CARE_CATEGORY_LABELS: Record<CareCategory, string> = {
 }
 
 export const CARE_TIMING_LABELS: Record<CareTiming, string> = {
-  am: 'AM',
+  am: 'Morning',
   afternoon: 'Afternoon',
-  pm: 'PM',
+  pm: 'Dinner',
+  late: 'Late night',
   am_pm: 'AM & PM',
   three_times: '3× daily',
   daily: 'Once daily',
@@ -178,13 +180,14 @@ export interface CareHistoryRow {
   changed_at: string
 }
 
-export type Meal = 'am' | 'afternoon' | 'pm' | 'snack' | 'day'
+export type Meal = 'am' | 'afternoon' | 'pm' | 'late' | 'snack' | 'day'
 export type Intake = 'all' | 'most' | 'half' | 'little' | 'none'
 
 export const MEAL_LABELS: Record<Meal, string> = {
-  am: 'AM',
+  am: 'Morning',
   afternoon: 'Afternoon',
-  pm: 'PM',
+  pm: 'Dinner',
+  late: 'Late night',
   snack: 'Snacks / treats',
   day: 'Whole day',
 }

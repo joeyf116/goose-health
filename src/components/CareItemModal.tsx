@@ -1,6 +1,6 @@
 import { Button, Group, Modal, NumberInput, Select, SimpleGrid, Stack, TextInput, Textarea } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
 import { useEffect, useState } from 'react'
+import { showError } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 import {
   CARE_CATEGORY_LABELS,
@@ -63,7 +63,7 @@ export function CareItemModal({
       : await supabase.from('care_items').insert(payload)
     setSaving(false)
     if (res.error) {
-      notifications.show({ color: 'red', message: res.error.message })
+      showError(res.error)
       return
     }
     onSaved()

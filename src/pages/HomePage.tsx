@@ -2,6 +2,9 @@ import { Badge, Button, Card, Grid, Group, Loader, SimpleGrid, Stack, Text, Titl
 import { useDisclosure } from '@mantine/hooks'
 import { IconFlask, IconNotebook, IconSparkles, IconStethoscope, IconUpload } from '@tabler/icons-react'
 import { Link, useNavigate } from 'react-router-dom'
+import { LoadError } from '../components/LoadError'
+import { QuickFeedingLog } from '../components/QuickFeedingLog'
+import { latestOutOfRange } from '../lib/labs'
 import { UploadModal } from '../components/UploadModal'
 import { openDocument } from '../lib/documents'
 import { ageText, fmtDate, labFlag, weightText } from '../lib/format'
@@ -12,7 +15,7 @@ import { unwrap, useAsync } from '../lib/useAsync'
 export function HomePage() {
   const [opened, { open, close }] = useDisclosure()
   const navigate = useNavigate()
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, error, reload } = useAsync(async () => {
     const [profile, docs, labs, notes] = await Promise.all([
       supabase.from('pet_profile').select('*').limit(1).maybeSingle(),
       supabase.from('documents').select('*').order('created_at', { ascending: false }).limit(6),
@@ -28,17 +31,10 @@ export function HomePage() {
   })
 
   if (loading && !data) return <Loader />
+  if (error && !data) return <LoadError error={error} onRetry={reload} />
   const name = data?.profile?.name ?? 'Goose'
-  // Most recent result for each test (labs are sorted newest first), then keep the abnormal ones.
-  const latestByTest = new Map<string, LabResult>()
-  for (const l of data?.labs ?? []) {
-    const k = l.analyte.trim().toLowerCase()
-    if (!latestByTest.has(k)) latestByTest.set(k, l)
-  }
   const latestLabDate = data?.labs[0]?.collected_on
-  const flagged = [...latestByTest.values()]
-    .filter((l) => ['high', 'low'].includes(labFlag(l) ?? ''))
-    .sort((a, b) => b.collected_on.localeCompare(a.collected_on) || a.analyte.localeCompare(b.analyte))
+  const flagged = latestOutOfRange(data?.labs ?? [])
 
   return (
     <Stack>
@@ -77,6 +73,8 @@ export function HomePage() {
           </SimpleGrid>
         </Group>
       </Card>
+
+      <QuickFeedingLog />
 
       <Grid>
         <Grid.Col span={{ base: 12, md: 6 }}>

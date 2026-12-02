@@ -1,3 +1,5 @@
+import { LoadError } from '../components/LoadError'
+import { testKey } from '../lib/labs'
 import { Alert, Badge, Box, Button, Card, Collapse, Divider, Group, Loader, SimpleGrid, Stack, Text, Title } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { IconArrowRight, IconPrinter } from '@tabler/icons-react'
@@ -58,7 +60,7 @@ const flagBadge = (l: LabResult) => {
 export function SummaryPage() {
   const [showAllLabs, { toggle: toggleLabs }] = useDisclosure()
   const [showHistory, { toggle: toggleHistory }] = useDisclosure()
-  const { data, loading, error } = useAsync(async () => {
+  const { data, loading, error, reload } = useAsync(async () => {
     const [profile, care, plan, labs, feeding] = await Promise.all([
       supabase.from('pet_profile').select('*').limit(1).maybeSingle(),
       supabase.from('care_items').select('*').neq('status', 'stopped').order('sort_order'),
@@ -80,13 +82,13 @@ export function SummaryPage() {
   })
 
   if (loading && !data) return <Loader />
-  if (error || !data) return <Alert color="red">{error}</Alert>
+  if (!data) return <LoadError error={error ?? 'Could not load.'} onRetry={reload} />
   const { profile, care, plan, labs, feeding } = data
 
   // Per test: newest first.
   const byTest = new Map<string, LabResult[]>()
   for (const l of labs) {
-    const k = l.analyte.trim().toLowerCase()
+    const k = testKey(l.analyte)
     byTest.set(k, [...(byTest.get(k) ?? []), l])
   }
   const tests = [...byTest.values()].filter((r) => r[0].value != null)

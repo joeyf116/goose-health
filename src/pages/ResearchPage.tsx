@@ -26,6 +26,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Markdown } from '../components/Markdown'
 import { PageHeader } from '../components/PageHeader'
 import { fmtDate } from '../lib/format'
+import { showError } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 import type { AiMessage, AiThread, DocumentRow } from '../lib/types'
 import { unwrap, useAsync } from '../lib/useAsync'
@@ -139,7 +140,8 @@ export function ResearchPage() {
       labels: { confirm: 'Delete', cancel: 'Cancel' },
       confirmProps: { color: 'red' },
       onConfirm: async () => {
-        await supabase.from('ai_threads').delete().eq('id', t.id)
+        const { error } = await supabase.from('ai_threads').delete().eq('id', t.id)
+        if (error) return showError(error, 'Not deleted')
         if (threadId === t.id) selectThread(null)
         threads.reload()
       },

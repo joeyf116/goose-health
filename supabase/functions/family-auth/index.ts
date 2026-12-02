@@ -9,12 +9,16 @@
 //   Sets the shared family password on every family member's account, creating
 //   an account for anyone on the list who has never signed in.
 
-import { createHash } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const URL_ = Deno.env.get('SUPABASE_URL')!
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+// Server-only secret mixed into the stored password. Supabase Auth only ever
+// sees the derived value, so the family password alone can't be used against
+// Supabase's own sign-in endpoint to get around the lockout below.
+const PEPPER = Deno.env.get('FAMILY_AUTH_PEPPER') ?? SERVICE
 
 const LOCK_WINDOW_MIN = 15
 const MAX_FAILS_PER_PERSON = 5 // per person per window
@@ -37,6 +41,7 @@ function json(body: Record<string, unknown>, status = 200) {
 const admin = createClient(URL_, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } })
 
 const md5 = (text: string) => createHash('md5').update(text).digest('hex')
+const derive = (password: string) => 'fa1:' + createHmac('sha256', PEPPER).update(password).digest('hex')
 
 async function familyEmails(): Promise<string[]> {
   const { data, error } = await admin.from('family_members').select('email')
@@ -85,12 +90,24 @@ async function signIn(req: Request, who: string, password: string) {
   }
 
   const anon = createClient(URL_, ANON, { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data, error } = await anon.auth.signInWithPassword({ email, password })
+  let { data, error } = await anon.auth.signInWithPassword({ email, password: derive(password) })
+  if (error || !data.session) {
+    // Accounts set before the derived scheme still hold the plain password:
+    // accept it once and upgrade the account so it stops working directly.
+    const legacy = await anon.auth.signInWithPassword({ email, password })
+    if (!legacy.error && legacy.data.session && legacy.data.user) {
+      await admin.auth.admin.updateUserById(legacy.data.user.id, { password: derive(password) })
+      data = legacy.data
+      error = null
+    }
+  }
   if (error || !data.session) {
     await record(false)
     return json({ error: 'Wrong name or password.' }, 401)
   }
   await record(true)
+  // Keep the attempt log small.
+  await admin.from('login_attempts').delete().lt('attempted_at', new Date(Date.now() - 30 * 86_400_000).toISOString())
   return json({ access_token: data.session.access_token, refresh_token: data.session.refresh_token })
 }
 
@@ -115,8 +132,8 @@ async function setPassword(req: Request, password: string) {
   for (const email of emails) {
     const existing = list.users.find((u) => u.email?.toLowerCase() === email.toLowerCase())
     const res = existing
-      ? await admin.auth.admin.updateUserById(existing.id, { password })
-      : await admin.auth.admin.createUser({ email, password, email_confirm: true })
+      ? await admin.auth.admin.updateUserById(existing.id, { password: derive(password) })
+      : await admin.auth.admin.createUser({ email, password: derive(password), email_confirm: true })
     if (res.error) return json({ error: `Could not update ${email.split('@')[0]}: ${res.error.message}` }, 500)
   }
 

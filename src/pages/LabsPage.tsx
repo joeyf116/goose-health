@@ -1,7 +1,7 @@
+import { LoadError } from '../components/LoadError'
 import { LineChart } from '@mantine/charts'
 import {
   ActionIcon,
-  Alert,
   Badge,
   Button,
   Card,
@@ -25,6 +25,7 @@ import { useNavigate } from 'react-router-dom'
 import { LabEntryModal } from '../components/LabEntryModal'
 import { PageHeader } from '../components/PageHeader'
 import { fmtDate, labFlag, type LabFlag } from '../lib/format'
+import { showError } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 import type { DocumentRow, LabResult } from '../lib/types'
 import { unwrap, useAsync } from '../lib/useAsync'
@@ -84,7 +85,8 @@ export function LabsPage() {
       labels: { confirm: 'Delete', cancel: 'Cancel' },
       confirmProps: { color: 'red' },
       onConfirm: async () => {
-        await supabase.from('lab_results').delete().eq('id', l.id)
+        const { error } = await supabase.from('lab_results').delete().eq('id', l.id)
+        if (error) showError(error, 'Not deleted')
         reload()
       },
     })
@@ -209,8 +211,8 @@ export function LabsPage() {
         <Group justify="center" p="xl">
           <Loader />
         </Group>
-      ) : error ? (
-        <Alert color="red">{error}</Alert>
+      ) : error && !data ? (
+        <LoadError error={error} onRetry={reload} />
       ) : groups.length === 0 && !query ? (
         <Card withBorder radius="md" p="xl">
           <Text c="dimmed" ta="center">

@@ -22,7 +22,6 @@ import { IconChevronLeft, IconChevronRight, IconPencil, IconReplace } from '@tab
 import dayjs, { type Dayjs } from 'dayjs'
 import { useEffect, useMemo, useState } from 'react'
 import { loadFamily, personName } from '../lib/people'
-import { supabase } from '../lib/supabase'
 import {
   INTAKE_COLORS,
   INTAKE_LABELS,
@@ -32,13 +31,11 @@ import {
   type Intake,
   type Meal,
 } from '../lib/types'
-import { unwrap, useAsync } from '../lib/useAsync'
+import { useAsync } from '../lib/useAsync'
+import { DAY_MEALS, emptyDraft, fetchFeedingLogs, groupByDate, MAIN_MEALS, saveDay, type Draft } from '../lib/feeding'
+import { LoadError } from './LoadError'
 
-const DAY_MEALS: Meal[] = ['am', 'afternoon', 'pm', 'snack']
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-type Draft = Pick<FeedingLog, 'intake' | 'amount_eaten' | 'substitution' | 'notes'>
-const emptyDraft = (): Draft => ({ intake: null, amount_eaten: '', substitution: '', notes: '' })
 
 export function FeedingCalendar({ planByMeal }: { planByMeal: Partial<Record<Meal, string>> }) {
   const [month, setMonth] = useState(() => dayjs().startOf('month'))
@@ -48,24 +45,12 @@ export function FeedingCalendar({ planByMeal }: { planByMeal: Partial<Record<Mea
     loadFamily().then(setFamily)
   }, [])
 
-  const { data: logs, loading, reload } = useAsync(
-    async () =>
-      unwrap(
-        await supabase
-          .from('feeding_logs')
-          .select('*')
-          .gte('log_date', month.format('YYYY-MM-DD'))
-          .lte('log_date', month.endOf('month').format('YYYY-MM-DD'))
-          .order('log_date', { ascending: false }),
-      ) as FeedingLog[],
+  const { data: logs, loading, error, reload } = useAsync(
+    () => fetchFeedingLogs(month.format('YYYY-MM-DD'), month.endOf('month').format('YYYY-MM-DD')),
     [month.format('YYYY-MM')],
   )
 
-  const byDate = useMemo(() => {
-    const m = new Map<string, FeedingLog[]>()
-    for (const l of logs ?? []) m.set(l.log_date, [...(m.get(l.log_date) ?? []), l])
-    return m
-  }, [logs])
+  const byDate = useMemo(() => groupByDate(logs ?? []), [logs])
 
   const cells: (Dayjs | null)[] = []
   for (let i = 0; i < month.day(); i++) cells.push(null)
@@ -75,6 +60,7 @@ export function FeedingCalendar({ planByMeal }: { planByMeal: Partial<Record<Mea
 
   return (
     <Stack>
+      {error && <LoadError error={error} onRetry={reload} />}
       <Card withBorder radius="md">
         <Group justify="space-between" mb="sm" wrap="nowrap">
           <Group gap={4} wrap="nowrap">
@@ -123,7 +109,7 @@ export function FeedingCalendar({ planByMeal }: { planByMeal: Partial<Record<Mea
                   {d.date()}
                 </Text>
                 <Group gap={2} mt={4} wrap="nowrap">
-                  {(['am', 'afternoon', 'pm'] as Meal[]).map((m) => {
+                  {MAIN_MEALS.map((m) => {
                     const l = dayLogs.find((x) => x.meal === m)
                     return (
                       <Tooltip key={m} label={`${MEAL_LABELS[m]}: ${l?.intake ? INTAKE_LABELS[l.intake] : 'not logged'}`}>
@@ -235,7 +221,7 @@ export function FeedingCalendar({ planByMeal }: { planByMeal: Partial<Record<Mea
   )
 }
 
-function DayLogModal({
+export function DayLogModal({
   date,
   existing,
   planByMeal,
@@ -263,38 +249,15 @@ function DayLogModal({
 
   async function save() {
     setSaving(true)
-    const logDate = date.format('YYYY-MM-DD')
-    const rows = DAY_MEALS.map((m) => ({ meal: m, ...drafts[m] }))
-    const filled = rows.filter((r) => r.intake || r.amount_eaten?.trim() || r.substitution?.trim() || r.notes?.trim())
-    const emptied = rows.filter((r) => !filled.includes(r) && existing.some((e) => e.meal === r.meal))
-    if (filled.length) {
-      const { error } = await supabase.from('feeding_logs').upsert(
-        filled.map((r) => ({
-          log_date: logDate,
-          meal: r.meal,
-          intake: r.intake,
-          amount_eaten: r.amount_eaten?.trim() || null,
-          substitution: r.substitution?.trim() || null,
-          notes: r.notes?.trim() || null,
-        })),
-        { onConflict: 'log_date,meal' },
-      )
-      if (error) {
-        setSaving(false)
-        notifications.show({ color: 'red', message: error.message })
-        return
-      }
+    try {
+      await saveDay(date.format('YYYY-MM-DD'), drafts, existing)
+      onSaved()
+      onClose()
+    } catch (e) {
+      notifications.show({ color: 'red', title: 'Not saved', message: e instanceof Error ? e.message : String(e) })
+    } finally {
+      setSaving(false)
     }
-    if (emptied.length) {
-      await supabase
-        .from('feeding_logs')
-        .delete()
-        .eq('log_date', logDate)
-        .in('meal', emptied.map((r) => r.meal))
-    }
-    setSaving(false)
-    onSaved()
-    onClose()
   }
 
   return (

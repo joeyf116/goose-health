@@ -12,7 +12,8 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # Let a running deploy finish rather than leaving the site half-published.
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -24,6 +25,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
       - name: Build
         run: npm run build
         env:
@@ -44,3 +49,19 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # After publishing, check that the backend the site depends on answers.
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Supabase API and sign-in function
+        run: |
+          set -a; . ./.env.production; set +a
+          code=$(curl -s -o /tmp/names.json -w '%{http_code}' -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/login_names" \
+            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'content-type: application/json' -d '{}')
+          echo "login_names: $code"; test "$code" = 200
+          body=$(curl -s -X POST "$VITE_SUPABASE_URL/functions/v1/family-auth" \
+            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H 'content-type: application/json' -d '{"action":"ping"}')
+          echo "family-auth: $body"; echo "$body" | grep -q 'Unknown action'

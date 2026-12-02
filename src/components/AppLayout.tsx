@@ -1,5 +1,6 @@
-import { AppShell, Burger, Group, NavLink, ScrollArea, Text, Button, ActionIcon, Menu } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
+import { Alert, Loader, AppShell, Burger, Group, NavLink, ScrollArea, Text, Button, ActionIcon, Menu } from '@mantine/core'
+import { useDisclosure, useNetwork } from '@mantine/hooks'
+import { Suspense } from 'react'
 import {
   IconFlask,
   IconFileText,
@@ -13,11 +14,13 @@ import {
   IconId,
   IconBowl,
   IconStethoscope,
+  IconWifiOff,
 } from '@tabler/icons-react'
 import { NavLink as RouterLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import { ChangePasswordModal } from './ChangePasswordModal'
+import { ErrorBoundary } from './ErrorBoundary'
 
 const links = [
   { to: '/', label: 'Overview', icon: IconHome },
@@ -35,6 +38,7 @@ export function AppLayout() {
   const [pwOpened, { open: openPw, close: closePw }] = useDisclosure()
   const { session } = useAuth()
   const { pathname } = useLocation()
+  const offline = !useNetwork().online
 
   return (
     <AppShell
@@ -102,7 +106,16 @@ export function AppLayout() {
       </AppShell.Navbar>
       <ChangePasswordModal opened={pwOpened} onClose={closePw} />
       <AppShell.Main bg="var(--mantine-color-gray-0)">
-        <Outlet />
+        {offline && (
+          <Alert color="yellow" variant="light" icon={<IconWifiOff size={18} />} mb="md" p="xs">
+            You're offline. You can read what's already open, but changes won't save until you reconnect.
+          </Alert>
+        )}
+        <ErrorBoundary key={pathname}>
+          <Suspense fallback={<Loader />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </AppShell.Main>
     </AppShell>
   )

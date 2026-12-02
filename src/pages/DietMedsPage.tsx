@@ -1,6 +1,6 @@
+import { LoadError } from '../components/LoadError'
 import {
   ActionIcon,
-  Alert,
   Badge,
   Button,
   Card,
@@ -36,6 +36,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CareItemModal } from '../components/CareItemModal'
 import { FeedingCalendar } from '../components/FeedingCalendar'
+import { planByMeal } from '../lib/feeding'
 import { PageHeader } from '../components/PageHeader'
 import { FIELD_LABELS, nextDue, slotsFor, type Slot } from '../lib/care'
 import { fmtDate } from '../lib/format'
@@ -49,7 +50,6 @@ import {
   type CareItem,
   type CarePlan,
   type FamilyMember,
-  type Meal,
 } from '../lib/types'
 import { unwrap, useAsync } from '../lib/useAsync'
 
@@ -71,15 +71,7 @@ export function DietMedsPage() {
     return { items: unwrap(items) as CareItem[], plan: unwrap(plan) as CarePlan | null }
   })
 
-  const planByMeal = useMemo(() => {
-    const out: Partial<Record<Meal, string>> = {}
-    for (const i of data?.items ?? []) {
-      if (i.category === 'feeding' && i.status === 'active' && ['am', 'afternoon', 'pm'].includes(i.timing)) {
-        out[i.timing as Meal] = [i.amount, i.instructions].filter(Boolean).join(' · ')
-      }
-    }
-    return out
-  }, [data])
+  const mealPlan = useMemo(() => planByMeal(data?.items ?? []), [data])
 
   return (
     <>
@@ -102,13 +94,13 @@ export function DietMedsPage() {
         <Tabs.Panel value="plan">
           {loading && !data ? (
             <Loader />
-          ) : error ? (
-            <Alert color="red">{error}</Alert>
+          ) : error && !data ? (
+            <LoadError error={error} onRetry={reload} />
           ) : (
             <PlanView items={data!.items} plan={data!.plan} reload={reload} />
           )}
         </Tabs.Panel>
-        <Tabs.Panel value="log">{tab === 'log' && <FeedingCalendar planByMeal={planByMeal} />}</Tabs.Panel>
+        <Tabs.Panel value="log">{tab === 'log' && <FeedingCalendar planByMeal={mealPlan} />}</Tabs.Panel>
         <Tabs.Panel value="history">{tab === 'history' && <HistoryView family={family} />}</Tabs.Panel>
       </Tabs>
     </>
@@ -413,12 +405,12 @@ function changes(h: CareHistoryRow) {
 }
 
 function HistoryView({ family }: { family: FamilyMember[] }) {
-  const { data, loading, error } = useAsync(
+  const { data, loading, error, reload } = useAsync(
     async () =>
       unwrap(await supabase.from('care_history').select('*').order('changed_at', { ascending: false }).limit(200)) as CareHistoryRow[],
   )
   if (loading && !data) return <Loader />
-  if (error) return <Alert color="red">{error}</Alert>
+  if (error && !data) return <LoadError error={error} onRetry={reload} />
   if (!data?.length)
     return (
       <Card withBorder radius="md" p="xl">

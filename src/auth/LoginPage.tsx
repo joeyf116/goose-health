@@ -1,7 +1,7 @@
 import { Alert, Anchor, Button, Center, Paper, PasswordInput, SegmentedControl, Stack, Text, TextInput, Title } from '@mantine/core'
 import { IconMail, IconPaw } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
-import { functionError } from '../lib/functionError'
+import { functionError } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 
 interface LoginName {

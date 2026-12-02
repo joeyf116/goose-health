@@ -1,7 +1,7 @@
 import { Alert, Button, Group, Modal, PasswordInput, Stack, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useState } from 'react'
-import { functionError } from '../lib/functionError'
+import { functionError } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 
 export function ChangePasswordModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {

@@ -1,3 +1,4 @@
+import { LoadError } from '../components/LoadError'
 import {
   ActionIcon,
   Badge,
@@ -11,7 +12,6 @@ import {
   Text,
   TextInput,
   Loader,
-  Alert,
   ScrollArea,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
@@ -129,10 +129,8 @@ export function DocumentsPage() {
           <Group justify="center" p="xl">
             <Loader />
           </Group>
-        ) : error ? (
-          <Alert color="red" m="sm">
-            {error}
-          </Alert>
+        ) : error && !data ? (
+          <LoadError error={error} onRetry={reload} />
         ) : rows.length === 0 ? (
           <Text c="dimmed" ta="center" p="xl">
             {data?.length ? 'No documents match.' : 'No documents yet. Upload Goose’s first records to get started.'}

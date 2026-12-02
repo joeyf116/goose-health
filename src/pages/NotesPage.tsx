@@ -1,6 +1,6 @@
+import { LoadError } from '../components/LoadError'
 import {
   ActionIcon,
-  Alert,
   Badge,
   Button,
   Card,
@@ -16,12 +16,12 @@ import {
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
-import { notifications } from '@mantine/notifications'
 import { IconEdit, IconPlus, IconSearch, IconTrash } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
 import { Markdown } from '../components/Markdown'
 import { PageHeader } from '../components/PageHeader'
 import { fmtDate, today } from '../lib/format'
+import { showError } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 import type { Note } from '../lib/types'
 import { unwrap, useAsync } from '../lib/useAsync'
@@ -66,7 +66,7 @@ export function NotesPage() {
       : await supabase.from('notes').insert(payload)
     setSaving(false)
     if (res.error) {
-      notifications.show({ color: 'red', message: res.error.message })
+      showError(res.error)
       return
     }
     close()
@@ -80,7 +80,8 @@ export function NotesPage() {
       labels: { confirm: 'Delete', cancel: 'Cancel' },
       confirmProps: { color: 'red' },
       onConfirm: async () => {
-        await supabase.from('notes').delete().eq('id', n.id)
+        const { error } = await supabase.from('notes').delete().eq('id', n.id)
+        if (error) showError(error, 'Not deleted')
         reload()
       },
     })
@@ -108,8 +109,8 @@ export function NotesPage() {
         <Group justify="center" p="xl">
           <Loader />
         </Group>
-      ) : error ? (
-        <Alert color="red">{error}</Alert>
+      ) : error && !data ? (
+        <LoadError error={error} onRetry={reload} />
       ) : notes.length === 0 ? (
         <Card withBorder radius="md" p="xl">
           <Text c="dimmed" ta="center">

@@ -1,19 +1,19 @@
 import { Center, Loader } from '@mantine/core'
-import { lazy, Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { LoginPage } from './auth/LoginPage'
 import { AppLayout } from './components/AppLayout'
 import { SetupNeeded } from './components/SetupNeeded'
+import { lazyPage } from './lib/lazyPage'
 import { isConfigured } from './lib/supabase'
-const DietMedsPage = lazy(() => import('./pages/DietMedsPage').then((m) => ({ default: m.DietMedsPage })))
-const SummaryPage = lazy(() => import('./pages/SummaryPage').then((m) => ({ default: m.SummaryPage })))
-const DocumentsPage = lazy(() => import('./pages/DocumentsPage').then((m) => ({ default: m.DocumentsPage })))
-const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })))
-const LabsPage = lazy(() => import('./pages/LabsPage').then((m) => ({ default: m.LabsPage })))
-const NotesPage = lazy(() => import('./pages/NotesPage').then((m) => ({ default: m.NotesPage })))
-const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
-const ResearchPage = lazy(() => import('./pages/ResearchPage').then((m) => ({ default: m.ResearchPage })))
+const DietMedsPage = lazyPage(() => import('./pages/DietMedsPage').then((m) => m.DietMedsPage))
+const SummaryPage = lazyPage(() => import('./pages/SummaryPage').then((m) => m.SummaryPage))
+const DocumentsPage = lazyPage(() => import('./pages/DocumentsPage').then((m) => m.DocumentsPage))
+const HomePage = lazyPage(() => import('./pages/HomePage').then((m) => m.HomePage))
+const LabsPage = lazyPage(() => import('./pages/LabsPage').then((m) => m.LabsPage))
+const NotesPage = lazyPage(() => import('./pages/NotesPage').then((m) => m.NotesPage))
+const ProfilePage = lazyPage(() => import('./pages/ProfilePage').then((m) => m.ProfilePage))
+const ResearchPage = lazyPage(() => import('./pages/ResearchPage').then((m) => m.ResearchPage))
 
 function Gate() {
   const { session, loading } = useAuth()
@@ -26,13 +26,6 @@ function Gate() {
   if (!session) return <LoginPage />
   return (
     <HashRouter>
-      <Suspense
-        fallback={
-          <Center mih="100vh">
-            <Loader />
-          </Center>
-        }
-      >
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
@@ -46,7 +39,6 @@ function Gate() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
-      </Suspense>
     </HashRouter>
   )
 }
